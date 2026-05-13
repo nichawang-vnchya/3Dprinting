@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Keycap Quest 🐱</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;600;700&family=Share+Tech+Mono&display=swap');
+
+:root {
+  --bg: #0a0e1a;
+  --panel: #111827;
+  --panel2: #1a2235;
+  --border: #1e3a5f;
+  --accent: #38bdf8;
+  --accent2: #f472b6;
+  --accent3: #34d399;
+  --gold: #fbbf24;
+  --red: #f87171;
+  --text: #e2e8f0;
+  --muted: #64748b;
+  --complete: #134e2a;
+  --complete-border: #34d399;
+  --locked: #0f172a;
+  --locked-border: #1e293b;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Kanit', sans-serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* Animated starfield bg */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    radial-gradient(1px 1px at 20% 30%, rgba(56,189,248,0.4) 0%, transparent 100%),
+    radial-gradient(1px 1px at 80% 20%, rgba(244,114,182,0.3) 0%, transparent 100%),
+    radial-gradient(1px 1px at 50% 70%, rgba(52,211,153,0.3) 0%, transparent 100%),
+    radial-gradient(1px 1px at 10% 80%, rgba(251,191,36,0.2) 0%, transparent 100%),
+    radial-gradient(1px 1px at 90% 60%, rgba(56,189,248,0.2) 0%, transparent 100%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.container {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 24px 16px 60px;
+  position: relative;
+  z-index: 1;
+}
+
+/* HEADER */
+.header {
+  text-align: center;
+  padding: 32px 0 28px;
+  position: relative;
+}
+.header .badge {
+  display: inline-block;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  color: #fff;
+  font-size: 10px;
+  letter-spacing: 3px;
+  padding: 4px 14px;
+  border-radius: 20px;
+  margin-bottom: 12px;
+  font-family: 'Share Tech Mono', monospace;
+}
+.header h1 {
+  font-size: clamp(28px, 5vw, 46px);
+  font-weight: 700;
+  background: linear-gradient(135deg, var(--accent) 0%, var(--accent2) 60%, var(--gold) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  line-height: 1.1;
+  margin-bottom: 8px;
+}
+.header p {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 300;
+}
+
+/* XP BAR */
+.xp-bar-wrap {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px 24px;
+  margin-bottom: 28px;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+.xp-avatar {
+  font-size: 36px;
+  flex-shrink: 0;
+}
+.xp-info { flex: 1; }
+.xp-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 6px;
+  font-family: 'Share Tech Mono', monospace;
+}
+.xp-track {
+  background: #1e293b;
+  border-radius: 999px;
+  height: 10px;
+  overflow: hidden;
+}
+.xp-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--accent), var(--accent2));
+  width: 0%;
+  transition: width 0.8s cubic-bezier(.4,0,.2,1);
+}
+.xp-stats {
+  display: flex;
+  gap: 20px;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 13px;
+  flex-shrink: 0;
+}
+.stat { text-align: center; }
+.stat .val { font-size: 20px; font-weight: 700; color: var(--gold); }
+.stat .key { font-size: 9px; color: var(--muted); display: block; margin-top: 2px; }
+
+/* WORLD MAP / QUEST LIST */
+.quest-map {
+  position: relative;
+}
+
+/* Connector line between quests */
+.connector {
+  width: 2px;
+  height: 28px;
+  background: linear-gradient(180deg, var(--border), transparent);
+  margin: 0 auto;
+  margin-left: 38px;
+}
+
+/* QUEST CARD */
+.quest-card {
+  background: var(--panel);
+  border: 1.5px solid var(--border);
+  border-radius: 16px;
+  padding: 0;
+  overflow: hidden;
+  transition: transform 0.2s, box-shadow 0.2s;
+  cursor: pointer;
+}
+.quest-card:hover:not(.locked) {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 32px rgba(56,189,248,0.12);
+}
+.quest-card.complete {
+  border-color: var(--complete-border);
+  background: #0d1f16;
+}
+.quest-card.locked {
+  border-color: var(--locked-border);
+  background: var(--locked);
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+.quest-card.active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(56,189,248,0.15), 0 8px 32px rgba(56,189,248,0.15);
+}
+
+.quest-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 20px;
+}
+.quest-num {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 15px;
+  font-weight: 700;
+  flex-shrink: 0;
+  border: 2px solid;
+}
+.quest-num.q-blue  { background: rgba(56,189,248,.15);  border-color: var(--accent);  color: var(--accent); }
+.quest-num.q-pink  { background: rgba(244,114,182,.15); border-color: var(--accent2); color: var(--accent2);}
+.quest-num.q-green { background: rgba(52,211,153,.15);  border-color: var(--accent3); color: var(--accent3);}
+.quest-num.q-gold  { background: rgba(251,191,36,.15);  border-color: var(--gold);    color: var(--gold); }
+.quest-num.q-red   { background: rgba(248,113,113,.15); border-color: var(--red);     color: var(--red); }
+.quest-num.q-done  { background: rgba(52,211,153,.2);   border-color: var(--accent3); color: var(--accent3); font-size:20px;}
+.quest-num.q-lock  { background: #0f172a; border-color: #1e293b; color: #334155; }
+
+.quest-meta { flex: 1; }
+.quest-meta .title {
+  font-size: 16px;
+  font-weight: 600;
+  margin-bottom: 3px;
+}
+.quest-meta .sub {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 300;
+}
+.quest-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.xp-badge {
+  background: rgba(251,191,36,.15);
+  border: 1px solid rgba(251,191,36,.3);
+  color: var(--gold);
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 11px;
+  padding: 2px 10px;
+  border-radius: 20px;
+}
+.status-badge {
+  font-size: 10px;
+  padding: 2px 10px;
+  border-radius: 20px;
+  font-family: 'Share Tech Mono', monospace;
+  letter-spacing: 1px;
+}
+.status-badge.done   { background: rgba(52,211,153,.15);  color: var(--accent3); border: 1px solid rgba(52,211,153,.3); }
+.status-badge.active { background: rgba(56,189,248,.15);  color: var(--accent);  border: 1px solid rgba(56,189,248,.3); }
+.status-badge.locked { background: rgba(30,41,59,.5);     color: var(--muted);   border: 1px solid #1e293b; }
+
+.chevron {
+  color: var(--muted);
+  font-size: 18px;
+  transition: transform 0.25s;
+}
+.quest-card.open .chevron { transform: rotate(90deg); }
+
+/* QUEST BODY (expandable) */
+.quest-body {
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.5s cubic-bezier(.4,0,.2,1);
+}
+.quest-card.open .quest-body { max-height: 1200px; }
+
+.quest-body-inner {
+  border-top: 1px solid var(--border);
+  padding: 20px;
+}
+
+/* Steps inside quest */
+.steps-list { list-style: none; }
+.step-item {
+  display: flex;
+  gap: 14px;
+  padding: 12px 0;
+  border-bottom: 1px solid rgba(30,58,95,0.4);
+  align-items: flex-start;
+}
+.step-item:last-child { border-bottom: none; }
+
+.step-check {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: all 0.2s;
+  margin-top: 1px;
+}
+.step-check:hover { border-color: var(--accent); background: rgba(56,189,248,.1); }
+.step-check.checked { background: var(--accent3); border-color: var(--accent3); color: #000; }
+
+.step-content { flex: 1; }
+.step-content .step-title { font-size: 14px; font-weight: 600; margin-bottom: 3px; }
+.step-content .step-desc { font-size: 12px; color: var(--muted); line-height: 1.7; font-weight: 300; }
+.step-content .step-tip {
+  margin-top: 8px;
+  background: rgba(56,189,248,.06);
+  border-left: 2px solid var(--accent);
+  padding: 7px 12px;
+  font-size: 11px;
+  color: #7dd3fc;
+  border-radius: 0 6px 6px 0;
+  line-height: 1.7;
+}
+.step-content .step-warn {
+  margin-top: 8px;
+  background: rgba(251,191,36,.06);
+  border-left: 2px solid var(--gold);
+  padding: 7px 12px;
+  font-size: 11px;
+  color: #fde68a;
+  border-radius: 0 6px 6px 0;
+  line-height: 1.7;
+}
+.step-content .code-block {
+  margin-top: 8px;
+  background: #0a0e1a;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 10px 14px;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 11px;
+  color: var(--accent3);
+  line-height: 1.8;
+}
+
+/* Progress bar inside quest */
+.quest-progress {
+  margin-top: 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.quest-progress .bar {
+  flex: 1;
+  background: #1e293b;
+  border-radius: 999px;
+  height: 6px;
+  overflow: hidden;
+}
+.quest-progress .bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--accent3), var(--accent));
+  transition: width 0.5s ease;
+}
+.quest-progress span {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 11px;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+.complete-btn {
+  display: block;
+  width: 100%;
+  margin-top: 16px;
+  padding: 12px;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  font-family: 'Kanit', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  letter-spacing: 1px;
+  transition: opacity 0.2s, transform 0.15s;
+}
+.complete-btn:hover { opacity: 0.9; transform: scale(1.01); }
+.complete-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+/* REWARD POPUP */
+.reward-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.7);
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+  backdrop-filter: blur(4px);
+}
+.reward-overlay.show { opacity: 1; pointer-events: all; }
+.reward-box {
+  background: var(--panel2);
+  border: 2px solid var(--gold);
+  border-radius: 20px;
+  padding: 40px 48px;
+  text-align: center;
+  max-width: 360px;
+  width: 90%;
+  transform: scale(0.8);
+  transition: transform 0.35s cubic-bezier(.34,1.56,.64,1);
+  box-shadow: 0 0 60px rgba(251,191,36,0.2);
+}
+.reward-overlay.show .reward-box { transform: scale(1); }
+.reward-emoji { font-size: 56px; margin-bottom: 12px; display: block; animation: bounce 0.6s ease infinite alternate; }
+@keyframes bounce { from { transform: translateY(0); } to { transform: translateY(-8px); } }
+.reward-box h2 { font-size: 22px; color: var(--gold); margin-bottom: 8px; }
+.reward-box p { color: var(--muted); font-size: 13px; margin-bottom: 20px; font-weight: 300; }
+.reward-xp { font-family: 'Share Tech Mono', monospace; font-size: 28px; color: var(--gold); font-weight: 700; margin-bottom: 20px; }
+.reward-close {
+  background: var(--gold);
+  color: #000;
+  border: none;
+  border-radius: 10px;
+  padding: 10px 28px;
+  font-family: 'Kanit', sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* FINAL BADGE */
+.final-badge {
+  margin-top: 32px;
+  background: linear-gradient(135deg, #1a2235, #0d1f16);
+  border: 2px solid var(--gold);
+  border-radius: 20px;
+  padding: 32px;
+  text-align: center;
+  display: none;
+  box-shadow: 0 0 60px rgba(251,191,36,0.15);
+}
+.final-badge.show { display: block; animation: fadeUp 0.6s ease; }
+@keyframes fadeUp { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:translateY(0); } }
+.final-badge h2 { font-size: 24px; background: linear-gradient(135deg, var(--gold), var(--accent2)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; margin: 12px 0 8px; }
+.final-badge p { color: var(--muted); font-size: 13px; font-weight: 300; line-height: 1.8; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="header">
+    <div class="badge">🎮 BAMBU DESIGN LAB QUEST</div>
+    <h1>Keycap Quest 🐱</h1>
+    <p>ทำ Quest ทีละด่าน → ได้ XP → สร้าง Chibi Cat Keycap สำเร็จ!</p>
+  </div>
+
+  <!-- XP BAR -->
+  <div class="xp-bar-wrap">
+    <div class="xp-avatar">🐱</div>
+    <div class="xp-info">
+      <div class="xp-label">
+        <span>Designer Level <span id="levelNum">1</span></span>
+        <span id="xpText">0 / 500 XP</span>
+      </div>
+      <div class="xp-track"><div class="xp-fill" id="xpFill"></div></div>
+    </div>
+    <div class="xp-stats">
+      <div class="stat"><div class="val" id="statXp">0</div><span class="key">TOTAL XP</span></div>
+      <div class="stat"><div class="val" id="statDone">0</div><span class="key">DONE</span></div>
+      <div class="stat"><div class="val" id="statLeft">6</div><span class="key">LEFT</span></div>
+    </div>
+  </div>
+
+  <!-- QUEST MAP -->
+  <div class="quest-map" id="questMap"></div>
+
+  <!-- FINAL BADGE -->
+  <div class="final-badge" id="finalBadge">
+    <div style="font-size:60px">🏆</div>
+    <h2>Keycap Master!</h2>
+    <p>คุณผ่านทุก Quest แล้ว! 🎉<br>
+    ตอนนี้คุณสามารถออกแบบ Artisan Keycap ด้วย Bambu Design Lab ได้เองแล้วค่ะ<br><br>
+    <strong style="color:var(--gold)">ขั้นต่อไป:</strong> Export STL → เปิดใน Bambu Studio → กดพิมพ์! 🖨️</p>
+  </div>
+
+</div>
+
+<!-- REWARD POPUP -->
+<div class="reward-overlay" id="rewardOverlay">
+  <div class="reward-box">
+    <span class="reward-emoji" id="rewardEmoji">⭐</span>
+    <h2 id="rewardTitle">Quest Complete!</h2>
+    <p id="rewardDesc">ยอดเยี่ยมมาก!</p>
+    <div class="reward-xp" id="rewardXp">+100 XP</div>
+    <button class="reward-close" onclick="closeReward()">รับ XP! ✨</button>
+  </div>
+</div>
+
+<script>
+const QUESTS = [
+  {
+    id: 0,
+    title: "รู้จัก 3D Printing",
+    sub: "ปูพื้นฐานก่อนเริ่มออกแบบ",
+    color: "q-blue",
+    xp: 50,
+    emoji: "🖨️",
+    steps: [
+      {
+        title: "3D Printing ทำงานอย่างไร?",
+        desc: "เครื่องพิมพ์ 3D สร้างชิ้นงานโดยพิมพ์ทีละชั้น (Layer by Layer) จากล่างขึ้นบน ใช้เส้นพลาสติก (Filament) หรือ Resin เป็นวัตถุดิบ",
+        tip: "💡 นึกภาพการก่อสร้างตึก — วางชั้นแล้วชั้นเล่าจากฐานขึ้นไป เครื่องพิมพ์ 3D ทำแบบเดียวกัน แต่ทีละ 0.1–0.2mm"
+      },
+      {
+        title: "Keycap คืออะไร?",
+        desc: "Keycap คือฝาครอบปุ่มบน Mechanical Keyboard ที่เราสัมผัสทุกวัน Artisan Keycap คือเวอร์ชันศิลปะที่ออกแบบพิเศษ — เช่น รูปแมว, อาหาร, ของน่ารัก",
+        tip: "💡 เห็นในรูปที่แชร์มา — Keycap รูปเค้กสตรอว์เบอร์รี นั่นแหละ Artisan Keycap!"
+      },
+      {
+        title: "ทำไมต้องใช้ Bambu Design Lab?",
+        desc: "ซอฟต์แวร์ออกแบบ 3D บนเบราว์เซอร์ — ไม่ต้องติดตั้ง ไม่ต้องมีพื้นฐาน ใช้ได้ฟรี",
+        tip: "💡 เหมือน Canva แต่สร้างโมเดล 3D — ลาก วาง ปรับขนาดได้เลย"
+      }
+    ]
+  },
+  {
+    id: 1,
+    title: "ตั้งค่าและเข้าใช้งาน",
+    sub: "สมัคร + เปิด Project แรก",
+    color: "q-pink",
+    xp: 75,
+    emoji: "🔑",
+    steps: [
+      {
+        title: "เปิดเบราว์เซอร์และไปที่ Bambu Design Lab",
+        desc: "เปิด Chrome หรือ Edge แล้วไปที่ bambulab.com → คลิก 'Design Lab' ในเมนูด้านบน",
+        tip: "🌐 URL โดยตรง: studio.bambulab.com/design-lab"
+      },
+      {
+        title: "สมัครหรือ Log In",
+        desc: "คลิก Sign Up → กรอก Email + Password → ยืนยัน Email หรือ Log In ด้วย Google ได้เลย",
+        warn: "⚠️ ถ้ามีบัญชี Bambu Lab อยู่แล้ว (จากเครื่องพิมพ์) ใช้บัญชีเดิมได้เลย"
+      },
+      {
+        title: "สร้าง Project ใหม่",
+        desc: "คลิก '+ New Project' → เลือก 'Blank Canvas' → ตั้งชื่อว่า 'My First Keycap'",
+        tip: "💡 ตรวจสอบ Settings → Unit ให้เป็น 'Millimeters (mm)' เสมอ"
+      },
+      {
+        title: "ทำความรู้จัก Interface",
+        desc: "แถบซ้าย = เครื่องมือ | ตรงกลาง = พื้นที่ทำงาน (Viewport) | แถบขวา = Properties (ปรับขนาด)\nลองคลิกเมาส์กลางค้างแล้วลากเพื่อหมุนมุมมอง",
+        tip: "💡 Shortcut สำคัญ: F = Fit to Screen | Ctrl+Z = Undo | Mouse Wheel = Zoom"
+      }
+    ]
+  },
+  {
+    id: 2,
+    title: "เครื่องมือพื้นฐาน",
+    sub: "Shape / Move / Scale / Boolean",
+    color: "q-green",
+    xp: 100,
+    emoji: "🔧",
+    steps: [
+      {
+        title: "สร้าง Shape แรก — Box",
+        desc: "คลิก 'Add Shape' → เลือก 'Box' → Box จะปรากฏในพื้นที่ทำงาน\nที่ Properties ทางขวา ปรับขนาด: W=18, H=18, D=8 (หน่วย mm)",
+        code: "W: 18mm  |  H: 18mm  |  D: 8mm\nนี่จะเป็น Base ของ Keycap"
+      },
+      {
+        title: "ลองสร้าง Cylinder และ Sphere",
+        desc: "ลอง Add Shape เพิ่มอีก 2 อัน ได้แก่ Cylinder (ทรงกระบอก) และ Sphere (ทรงกลม)\nสังเกตว่า Properties จะเปลี่ยนตาม Shape",
+        tip: "💡 ลบ Shape ที่ไม่ต้องการโดยเลือก → กด Delete บน keyboard"
+      },
+      {
+        title: "Move และ Scale",
+        desc: "คลิก Shape เพื่อเลือก → ลาก Handle สีแดง/เขียว/น้ำเงิน เพื่อเลื่อน\nลาก Handle มุมเพื่อ Scale (ขยาย/ย่อ)\nหรือพิมพ์ตัวเลขตรงๆ ที่ Properties",
+        tip: "💡 กด Shift ค้างขณะ Scale เพื่อรักษาสัดส่วน (Proportional Scale)"
+      },
+      {
+        title: "Boolean: Union และ Subtract",
+        desc: "Union — เลือก 2 Shape → คลิก 'Union' → รวมเป็นชิ้นเดียว\nSubtract — เลือก Shape A แล้ว Shift+คลิก Shape B → 'Subtract' → ใช้ B เจาะรูใน A",
+        warn: "⚠️ ลำดับสำคัญ! Shape ที่เลือกก่อน = ชิ้นที่ถูกเจาะ | Shape ที่เลือกทีหลัง = เครื่องมือเจาะ"
+      }
+    ]
+  },
+  {
+    id: 3,
+    title: "สร้าง Base Keycap",
+    sub: "ฐาน MX Switch พร้อมก้านสวมได้",
+    color: "q-gold",
+    xp: 125,
+    emoji: "⌨️",
+    steps: [
+      {
+        title: "สร้าง Keycap Base",
+        desc: "Add Shape → Box → ปรับขนาดในช่อง Properties ทางขวา",
+        code: "W: 18mm\nH: 18mm  \nD: 8mm\n→ นี่คือฐาน Keycap มาตรฐาน 1u"
+      },
+      {
+        title: "สร้าง MX Stem (ก้านสวม Switch)",
+        desc: "Add Shape → Box อีกอัน → ปรับขนาดเป็น Stem สำหรับ MX Switch",
+        code: "Stem Box: W=4, H=4, D=4mm\nวางไว้ใต้ Base (Z ติดลบ)\nโดยให้ฝังลึกลงไป ~3.8mm"
+      },
+      {
+        title: "เจาะรูด้วย Subtract",
+        desc: "เลือก Base Box ก่อน → Shift+คลิก Stem Box → คลิก 'Subtract'\nผลลัพธ์: ได้รูเป็นรูปกากบาทสำหรับสวม Switch",
+        warn: "⚠️ ถ้า Subtract ออกมาผิด กด Ctrl+Z แล้วลองใหม่ — ตรวจสอบลำดับการเลือก"
+      },
+      {
+        title: "ทดสอบขนาด (สำคัญมาก!)",
+        desc: "ก่อนพิมพ์จริงแนะนำพิมพ์ทดสอบ Stem อย่างเดียวก่อน 1 ชิ้น\nนำไปสวม Switch จริง — ควรสวมได้พอดีไม่หลวมไม่แน่นเกิน",
+        tip: "💡 ถ้าหลวม: ลด Stem ลง 0.1mm | ถ้าแน่น: เพิ่ม 0.1mm แล้วพิมพ์ใหม่"
+      }
+    ]
+  },
+  {
+    id: 4,
+    title: "ออกแบบหัวแมวชิบิ",
+    sub: "หัวใหญ่ หูแหลม ตากลม — สไตล์ Chibi",
+    color: "q-red",
+    xp: 150,
+    emoji: "🐱",
+    steps: [
+      {
+        title: "สร้างหัวแมว (หัวใหญ่ชิบิ)",
+        desc: "Add Shape → Sphere → ปรับขนาดให้ใหญ่กว่า Base เยอะ\nนี่คือจุดเด่น Chibi Style!",
+        code: "Head Sphere:\nDiameter: 22mm\nวางให้ฐานของ Sphere\nอยู่บน Base (Z = 8mm)"
+      },
+      {
+        title: "ทำหู — สร้างสามเหลี่ยม",
+        desc: "Add Shape → Cone หรือ Pyramid → ปรับขนาดให้เป็นหูแหลม 2 ข้าง\nวางบนหัว ข้างซ้ายและขวา แล้วหมุน (Rotate) ให้ถูกทิศ",
+        code: "Ear Cone:\nW: 7mm, H: 7mm, D: 8mm\nหมุน Tilt ออก ~15°\nทำ 2 ชิ้น วางซ้าย/ขวา"
+      },
+      {
+        title: "ทำตา — Sphere เล็กๆ",
+        desc: "Add Shape → Sphere เล็กๆ → ฝังลงบนหน้าแมวให้ดูเหมือนตา\nทำ 2 ชิ้น แล้ว Mirror (Copy → Flip X) ให้สมมาตร",
+        code: "Eye Sphere:\nDiameter: 4mm\nฝังลงหน้า ~1mm\nH: เส้นกึ่งกลาง ±5mm"
+      },
+      {
+        title: "ทำจมูกและแก้ม",
+        desc: "จมูก: Add Sphere เล็กมาก Diameter 2mm ฝังที่กึ่งกลางล่างของหน้า\nแก้ม: Add Sphere Diameter 5mm แบนๆ ทั้งสองข้าง (Scale Y ให้แบน)",
+        tip: "💡 ย้ายเมาส์ไปที่หน้าแมวแล้ว Zoom เข้าให้เห็นชัดขึ้น — ง่ายกว่าการปรับจากไกล"
+      },
+      {
+        title: "ทำตัวแมว (Body)",
+        desc: "Add Sphere → ปรับให้เป็น Ellipse (Scale Y ให้แบนลง)\nวางใต้หัวให้เชื่อมกันพอดี",
+        code: "Body Ellipse:\nW: 14mm, H: 11mm, D: 12mm\nวางให้ติดกับ Base (Z: 8mm)"
+      },
+      {
+        title: "Union ทั้งหมดเป็นชิ้นเดียว",
+        desc: "เลือกทุกชิ้น (Ctrl+A) → คลิก Union\nผลลัพธ์: ได้โมเดลแมวชิ้นเดียวรวมกับ Base แล้ว!",
+        warn: "⚠️ Union แล้วจะ Undo ยาก — บันทึก Project ก่อนทุกครั้ง (Ctrl+S)"
+      }
+    ]
+  },
+  {
+    id: 5,
+    title: "Export และพิมพ์!",
+    sub: "บันทึก STL → Bambu Studio → พิมพ์จริง",
+    color: "q-blue",
+    xp: 100,
+    emoji: "🖨️",
+    steps: [
+      {
+        title: "ตรวจสอบโมเดลก่อน Export",
+        desc: "หมุนดูรอบด้าน 360° — ตรวจว่าไม่มีส่วนไหนโผล่ผิดที่\nตรวจ Wall Thickness ขั้นต่ำ 1.5mm ทุกส่วน",
+        tip: "💡 Tools → 'Analyze' หรือ 'Check Mesh' เพื่อหา Error ก่อน Export"
+      },
+      {
+        title: "Export เป็นไฟล์ STL หรือ 3MF",
+        desc: "คลิก Export / Download → เลือก Format\nSTL: ใช้ได้ทุก Slicer | 3MF: ดีกว่า เก็บ Settings ไว้ด้วย",
+        code: "แนะนำ: เลือก 3MF\nถ้าพิมพ์ด้วย Bambu Lab Printer\n→ เก็บสี + settings ไว้ครบ"
+      },
+      {
+        title: "เปิดไฟล์ใน Bambu Studio",
+        desc: "ดาวน์โหลด Bambu Studio ฟรีที่ bambulab.com → เปิดไฟล์ที่ Export มา\nสังเกตภาพ Preview ที่แสดง — ต้องมีชิ้นงานอยู่บนฐาน (Build Plate)",
+        tip: "💡 ถ้าชิ้นงานลอยอยู่ในอากาศ → คลิก 'Lay Flat' หรือ 'Place on Bed'"
+      },
+      {
+        title: "ตั้งค่าการพิมพ์",
+        desc: "เลือก Settings ที่เหมาะกับ Keycap:\nLayer Height: 0.1mm (ละเอียดสุด)\nInfill: 30%\nSupport: Auto (จะสร้างให้อัตโนมัติ)",
+        code: "Layer Height: 0.1mm ✨\nInfill: 30%\nSupport: Auto\nSpeed: Standard"
+      },
+      {
+        title: "Slice และส่งพิมพ์!",
+        desc: "คลิกปุ่ม 'Slice' → รอ Preview → ตรวจเวลาพิมพ์และ Layer ทั้งหมด\nเมื่อพอใจ → คลิก 'Print' หรือ Export ไฟล์ไปใส่ SD Card",
+        warn: "⚠️ ครั้งแรกแนะนำพิมพ์ที่ความเร็ว 50% ก่อน เพื่อให้ชิ้นงานออกมาสวยงาม"
+      }
+    ]
+  }
+];
+
+// State
+let xp = 0;
+let completedQuests = new Set();
+let stepChecks = {}; // questId -> Set of checked step indices
+
+function initState() {
+  QUESTS.forEach(q => { stepChecks[q.id] = new Set(); });
+}
+
+function renderQuests() {
+  const map = document.getElementById('questMap');
+  map.innerHTML = '';
+
+  QUESTS.forEach((q, qi) => {
+    // Connector
+    if (qi > 0) {
+      const conn = document.createElement('div');
+      conn.className = 'connector';
+      map.appendChild(conn);
+    }
+
+    const isDone = completedQuests.has(q.id);
+    const isLocked = qi > 0 && !completedQuests.has(qi - 1);
+    const isActive = !isDone && !isLocked;
+
+    const card = document.createElement('div');
+    card.className = `quest-card ${isDone ? 'complete' : isLocked ? 'locked' : 'active'}`;
+    card.id = `quest-${q.id}`;
+
+    const checkedSteps = stepChecks[q.id].size;
+    const totalSteps = q.steps.length;
+    const pct = Math.round(checkedSteps / totalSteps * 100);
+
+    card.innerHTML = `
+      <div class="quest-header" onclick="${isLocked ? '' : `toggleQuest(${q.id})`}">
+        <div class="quest-num ${isDone ? 'q-done' : isLocked ? 'q-lock' : q.color}">
+          ${isDone ? '✓' : isLocked ? '🔒' : (qi + 1)}
+        </div>
+        <div class="quest-meta">
+          <div class="title">${q.emoji} ${q.title}</div>
+          <div class="sub">${q.sub}</div>
+        </div>
+        <div class="quest-right">
+          <span class="xp-badge">+${q.xp} XP</span>
+          <span class="status-badge ${isDone ? 'done' : isLocked ? 'locked' : 'active'}">
+            ${isDone ? 'COMPLETE' : isLocked ? 'LOCKED' : 'IN PROGRESS'}
+          </span>
+        </div>
+        ${!isLocked ? '<span class="chevron">›</span>' : ''}
+      </div>
+
+      <div class="quest-body">
+        <div class="quest-body-inner">
+          <ul class="steps-list">
+            ${q.steps.map((st, si) => `
+              <li class="step-item">
+                <div class="step-check ${stepChecks[q.id].has(si) ? 'checked' : ''}"
+                     onclick="toggleStep(${q.id}, ${si})" title="คลิกเมื่อทำเสร็จ">
+                  ${stepChecks[q.id].has(si) ? '✓' : ''}
+                </div>
+                <div class="step-content">
+                  <div class="step-title">${st.title}</div>
+                  <div class="step-desc">${(st.desc || '').replace(/\n/g,'<br>')}</div>
+                  ${st.tip ? `<div class="step-tip">${st.tip}</div>` : ''}
+                  ${st.warn ? `<div class="step-warn">${st.warn}</div>` : ''}
+                  ${st.code ? `<div class="code-block">${st.code.replace(/\n/g,'<br>')}</div>` : ''}
+                </div>
+              </li>
+            `).join('')}
+          </ul>
+
+          <div class="quest-progress">
+            <div class="bar"><div class="bar-fill" style="width:${pct}%"></div></div>
+            <span>${checkedSteps}/${totalSteps} steps</span>
+          </div>
+
+          <button class="complete-btn"
+                  onclick="completeQuest(${q.id})"
+                  ${isDone || checkedSteps < totalSteps ? 'disabled' : ''}>
+            ${isDone ? '✓ เสร็จแล้ว!' : checkedSteps < totalSteps ? `ทำให้ครบก่อน (${checkedSteps}/${totalSteps})` : '🎉 รับ XP!'}
+          </button>
+        </div>
+      </div>
+    `;
+
+    map.appendChild(card);
+  });
+
+  updateXP();
+}
+
+function toggleQuest(id) {
+  const card = document.getElementById(`quest-${id}`);
+  const isOpen = card.classList.contains('open');
+  document.querySelectorAll('.quest-card.open').forEach(c => c.classList.remove('open'));
+  if (!isOpen) card.classList.add('open');
+}
+
+function toggleStep(questId, stepIdx) {
+  const q = QUESTS[questId];
+  if (completedQuests.has(questId)) return;
+
+  if (stepChecks[questId].has(stepIdx)) {
+    stepChecks[questId].delete(stepIdx);
+  } else {
+    stepChecks[questId].add(stepIdx);
+  }
+  renderQuests();
+  // Re-open the card
+  const card = document.getElementById(`quest-${questId}`);
+  card.classList.add('open');
+}
+
+function completeQuest(id) {
+  if (completedQuests.has(id)) return;
+  const q = QUESTS.find(q => q.id === id);
+  completedQuests.add(id);
+  xp += q.xp;
+
+  // Show reward
+  document.getElementById('rewardEmoji').textContent = q.emoji;
+  document.getElementById('rewardTitle').textContent = `Quest ${id + 1} สำเร็จ!`;
+  document.getElementById('rewardDesc').textContent = q.title;
+  document.getElementById('rewardXp').textContent = `+${q.xp} XP`;
+  document.getElementById('rewardOverlay').classList.add('show');
+}
+
+function closeReward() {
+  document.getElementById('rewardOverlay').classList.remove('show');
+  renderQuests();
+
+  // Check if all done
+  if (completedQuests.size === QUESTS.length) {
+    document.getElementById('finalBadge').classList.add('show');
+    document.getElementById('finalBadge').scrollIntoView({ behavior: 'smooth' });
+  }
+}
+
+function updateXP() {
+  const total = QUESTS.reduce((s, q) => s + q.xp, 0);
+  const pct = Math.min(xp / total * 100, 100);
+  document.getElementById('xpFill').style.width = pct + '%';
+  document.getElementById('xpText').textContent = `${xp} / ${total} XP`;
+  document.getElementById('statXp').textContent = xp;
+  document.getElementById('statDone').textContent = completedQuests.size;
+  document.getElementById('statLeft').textContent = QUESTS.length - completedQuests.size;
+
+  // Level
+  const level = Math.floor(xp / 100) + 1;
+  document.getElementById('levelNum').textContent = level;
+}
+
+// Init
+initState();
+renderQuests();
+
+// Auto-open first active quest
+setTimeout(() => {
+  const firstActive = document.querySelector('.quest-card.active');
+  if (firstActive) firstActive.classList.add('open');
+}, 300);
+</script>
+</body>
+</html>
